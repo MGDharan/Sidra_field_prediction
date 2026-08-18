@@ -1,0 +1,173 @@
+# Agricultural Field Condition & Water Scenario Assessment System
+# Central configuration. Do not hardcode project parameters in code.
+
+project:
+  name: agri-field-assessment
+  field_identifier: Vaazhai
+
+data:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  sample_dir: data/sample
+  index_files:
+    - glob: "vaazhai_*_2021-09-01_2026-08-17.xlsx"
+      index_column: "Field name"
+      date_column: "Date"
+  missing_token: "-"
+  merge_keys: ["Field name", "Date"]
+
+cleaning:
+  numeric_columns:
+    - NDVI
+    - MSAVI
+    - NDMI
+    - NDRE
+    - RECI
+    - "Max Deg.C"
+    - "Min Deg.C"
+    - "Wind Speed (m/s)"
+    - "Humidity (%)"
+    - "Precipitation (mm)"
+    - "Evapotranspiration (mm)"
+    - "Global radiation (W/m2)"
+    - "Surface Soil Moisture (%)"
+    - "Rootzone Soil Moisture (%)"
+    - "Heat Stress"
+    - "Cold Stress"
+  drop_fully_missing_columns: true
+  enforce_unique_dates_per_field: true
+  log_decisions: true
+
+missing:
+  # Time-aware interpolation only for gaps up to this many days.
+  interp_max_gap_days: 10
+  # How long a gap must be before we refuse to interpolate.
+  interp_min_observations: 5
+  methods:
+    NDVI: time
+    MSAVI: time
+    NDMI: time
+    NDRE: time
+    RECI: time
+
+features:
+  temporal:
+    - year
+    - month
+    - day_of_year
+    - week
+    - season
+    - days_since_previous_observation
+  lags:
+    NDVI: [1, 2]
+    MSAVI: [1, 2]
+    NDMI: [1, 2]
+    NDRE: [1]
+    RECI: [1]
+  rolling:
+    windows_days: [7, 14, 30]
+    metrics: [mean, std]
+
+targets:
+  forecast_horizon_days: 30
+  forecast_tolerance_days: 14
+  forecast_columns: [NDVI, MSAVI, NDMI, NDRE, RECI]
+
+condition:
+  # Classification thresholds for current field condition.
+  # Ranges are inclusive of the lower bound, exclusive of the upper bound.
+  # Basis: configurable; currently data-driven percentiles + domain review.
+  threshold_basis: "configurable - validate against literature / expert before use"
+  classes:
+    - Healthy
+    - Normal
+    - Mild Stress
+    - Moderate Stress
+    - Severe Stress
+  # Score = NDVI + MSAVI + NDMI + NDRE (normalized), see src/models/current_condition.py
+  score_thresholds:
+    Healthy: 0.65
+    Normal: 0.55
+    Mild Stress: 0.45
+    Moderate Stress: 0.35
+    Severe Stress: 0.0
+
+split:
+  train_start: "2021-09-01"
+  train_end: "2024-12-31"
+  valid_start: "2025-01-01"
+  valid_end: "2025-12-31"
+  test_start: "2026-01-01"
+  test_end: "2026-12-31"
+
+models:
+  current_condition:
+    name: xgboost
+    params:
+      n_estimators: 200
+      max_depth: 4
+      learning_rate: 0.1
+      subsample: 0.8
+      colsample_bytree: 0.8
+      random_state: 42
+      eval_metric: mlogloss
+    comparison:
+      logistic_regression:
+        params:
+          C: 1.0
+          random_state: 42
+      random_forest:
+        params:
+          n_estimators: 300
+          max_depth: 8
+          random_state: 42
+      xgboost:
+        params:
+          n_estimators: 200
+          max_depth: 4
+          learning_rate: 0.1
+          subsample: 0.8
+          colsample_bytree: 0.8
+          random_state: 42
+          eval_metric: mlogloss
+  forecast:
+    name: xgboost
+    params:
+      n_estimators: 300
+      max_depth: 4
+      learning_rate: 0.05
+      subsample: 0.8
+      colsample_bytree: 0.8
+      random_state: 42
+      eval_metric: rmse
+    comparison:
+      linear_regression:
+        name: linear_regression
+      random_forest:
+        params:
+          n_estimators: 300
+          max_depth: 8
+          random_state: 42
+      xgboost:
+        params:
+          n_estimators: 300
+          max_depth: 4
+          learning_rate: 0.05
+          subsample: 0.8
+          colsample_bytree: 0.8
+          random_state: 42
+          eval_metric: rmse
+  seed: 42
+
+water:
+  unit: mm
+  application_delay_days: 0
+
+outputs:
+  models_dir: models
+  reports_dir: reports
+  processed_dir: data/processed
+
+scenario:
+  no_water_label: "No additional water"
+  with_water_label: "Water supplied"

@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0mm 30-Day Land Forecast</title>
+<style>
+  :root {
+    --green-900: #1b5e20; --green-700: #2e7d32; --green-100: #e8f5e9;
+    --border: #dde5dd; --bg: #f4f7f4; --text: #263238;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: var(--bg);
+    color: var(--text);
+  }
+  header {
+    background: linear-gradient(135deg, #1b5e20, #2e7d32);
+    color: #fff; padding: 18px 28px; display: flex; align-items: center; gap: 14px;
+  }
+  header .logo { font-size: 26px; }
+  header h1 { margin: 0; font-size: 20px; }
+  header p { margin: 2px 0 0; font-size: 13px; opacity: .85; }
+  .wrap { max-width: 1200px; margin: 20px auto; padding: 0 20px; }
+
+  .controls {
+    background: #fff; border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 18px; display: flex; flex-wrap: wrap; gap: 16px; align-items: end;
+    margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.06);
+  }
+  .controls label { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px;
+    font-weight: 600; color: #546e7a; }
+  .controls input, .controls select {
+    padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px;
+  }
+  .controls .checkbox { flex-direction: row; align-items: center; gap: 8px; padding-bottom: 8px; }
+  .btn {
+    background: var(--green-700); color: #fff; border: none; border-radius: 6px;
+    padding: 9px 22px; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .btn:hover { background: var(--green-900); }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .kpi { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .kpi .lbl { font-size: 12px; font-weight: 600; color: #78909c; text-transform: uppercase; letter-spacing: .4px; }
+  .kpi .val { font-size: 22px; font-weight: 700; margin-top: 6px; }
+
+  .badge { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; }
+  .Healthy      { background: #e8f5e9; color: #1b8a3a; }
+  .Normal       { background: #f1f8e9; color: #558b2f; }
+  .MildStress   { background: #fff8e1; color: #f9a825; }
+  .ModerateStress{ background: #fff3e0; color: #ef6c00; }
+  .SevereStress { background: #ffebee; color: #c62828; }
+
+  .panel { background: #fff; border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px 18px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .panel h3 { margin: 0 0 12px; font-size: 15px; color: var(--green-900); }
+
+  .table-scroll { overflow: auto; max-height: 600px; border: 1px solid var(--border); border-radius: 8px; }
+  table.df { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  table.df thead th {
+    background: var(--green-100); color: var(--green-900); font-size: 12px;
+    text-transform: uppercase; letter-spacing: .4px; padding: 10px 12px;
+    position: sticky; top: 0; text-align: right; white-space: nowrap;
+  }
+  table.df thead th:first-child, table.df thead th.cond { text-align: left; }
+  table.df tbody td { padding: 8px 12px; border-bottom: 1px solid #eef2ee; text-align: right;
+    font-variant-numeric: tabular-nums; }
+  table.df tbody td:first-child, table.df tbody td.cond { text-align: left; }
+  table.df tbody tr:hover { background: #fafdfa; }
+  table.df tbody tr.worst { background: #fff8e1; }
+
+  .desc { max-width: 360px; font-size: 12.5px; color: #455a64; text-align: left !important; }
+  .legend { font-size: 12px; color: #607d8b; margin-top: 8px; }
+  .msg { padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 14px; }
+  .msg.err { background: #ffebee; color: #c62828; border: 1px solid #ef9a9a; }
+  .msg.load { background: #e8f5e9; color: #1b5e20; }
+  footer { text-align: center; color: #90a4ae; font-size: 12px; padding: 18px 0 28px; }
+  .spark { width: 100%; height: 120px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🌱</div>
+  <div>
+    <h1>0mm 30-Day Land Forecast</h1>
+    <p>What-if: no water added to the land — day-by-day values for the next 30 days</p>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="controls">
+    <label>Land / Field
+      <select id="field"></select>
+    </label>
+    <label class="checkbox"><input type="checkbox" id="noRain"> No rain (strict: 0 mm water + 0 mm rainfall)</label>
+    <button class="btn" id="run">Run Forecast</button>
+    <button class="btn" id="download" style="background:#455a64" disabled>Download PDF Report</button>
+  </div>
+
+  <div id="msg" class="msg" hidden></div>
+
+  <div class="kpis" id="valKpis" hidden>
+    <div class="kpi"><div class="lbl">Validation Accuracy</div><div class="val" id="vAcc"></div></div>
+    <div class="kpi"><div class="lbl">Avg RMSE</div><div class="val" id="vRmse"></div></div>
+    <div class="kpi"><div class="lbl">Avg R2</div><div class="val" id="vR2"></div></div>
+    <div class="kpi"><div class="lbl">Method</div><div class="val" id="vMethod" style="font-size:14px"></div></div>
+  </div>
+
+  <div class="kpis" id="kpis" hidden>
+    <div class="kpi"><div class="lbl">Day 1 Condition</div><div class="val" id="kDay1"></div></div>
+    <div class="kpi"><div class="lbl">Day 15 Condition</div><div class="val" id="kDay15"></div></div>
+    <div class="kpi"><div class="lbl">Day 30 Condition</div><div class="val" id="kDay30"></div></div>
+    <div class="kpi"><div class="lbl">Worst Day</div><div class="val" id="kWorst"></div></div>
+    <div class="kpi"><div class="lbl">Soil moisture left</div><div class="val" id="kMoist"></div></div>
+  </div>
+
+  <div class="panel" id="chartPanel" hidden>
+    <h3>Trend — <span id="chartTitle">NDVI</span></h3>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px" id="indTabs"></div>
+    <svg id="spark" class="spark"></svg>
+  </div>
+
+  <div class="panel" id="tablePanel" hidden>
+    <h3>30-Day Forecast Table <span id="tableSub" style="font-weight:400;font-size:12.5px;color:#78909c"></span></h3>
+    <div class="table-scroll">
+      <table class="df">
+        <thead>
+          <tr>
+            <th>Day</th><th>Date</th><th>NDVI</th><th>MSAVI</th><th>NDMI</th>
+            <th>NDRE</th><th>RECI</th><th>Soil Moisture</th>
+            <th class="cond">Condition</th><th class="cond">What it means</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="legend">Values are model-based estimates, not guarantees.</div>
+  </div>
+</div>
+
+<footer>0mm water scenario · recursive XGBoost simulation · plain-language conditions</footer>
+
+<script>
+const IND = ["NDVI", "MSAVI", "NDMI", "NDRE", "RECI"];
+const COND_CLASS = { "Mild Stress": "MildStress", "Moderate Stress": "ModerateStress", "Severe Stress": "SevereStress" };
+let DATA = null;
+
+const $ = (id) => document.getElementById(id);
+
+function badge(cond) {
+  const cls = COND_CLASS[cond] || cond;
+  return `<span class="badge ${cls}">${cond}</span>`;
+}
+
+async function init() {
+  try {
+    const res = await fetch("/fields");
+    const data = await res.json();
+    const sel = $("field");
+    sel.innerHTML = data.fields.map((f) => `<option>${f}</option>`).join("");
+    await loadValidation();
+    run();
+  } catch (e) {
+    showMsg("Could not load: " + e.message, true);
+  }
+}
+
+async function loadValidation() {
+  try {
+    const res = await fetch("/validation");
+    if (!res.ok) return;
+    const v = await res.json();
+    const o = v.overall;
+    $("vAcc").textContent = (o.condition_accuracy * 100).toFixed(1) + "%";
+    $("vRmse").textContent = o.avg_rmse.toFixed(4);
+    $("vR2").textContent = o.avg_r2.toFixed(4);
+    $("vMethod").textContent = "Walk-Forward · XGBoost";
+    $("vMethod").title = v.method;
+    $("valKpis").hidden = false;
+  } catch (e) { /* validation optional */ }
+}
+
+function showMsg(text, isErr) {
+  const m = $("msg");
+  m.textContent = text;
+  m.className = "msg " + (isErr ? "err" : "load");
+  m.hidden = false;
+}
+
+function fmt(v, d = 4) { return v == null ? "n/a" : Number(v).toFixed(d); }
+
+function renderKpis(days) {
+  const sev = { "Healthy": 0, "Normal": 1, "Mild Stress": 2, "Moderate Stress": 3, "Severe Stress": 4 };
+  const worst = days.reduce((a, b) => (sev[b.condition] > sev[a.condition] ? b : a), days[0]);
+  $("kDay1").innerHTML = badge(days[0].condition);
+  $("kDay15").innerHTML = badge(days[14].condition);
+  $("kDay30").innerHTML = badge(days[29].condition);
+  $("kWorst").innerHTML = badge(worst.condition) + `<div style="font-size:12px;color:#78909c">Day ${worst.day}</div>`;
+  $("kMoist").textContent = (days[29].soil_moisture * 100).toFixed(0) + "%";
+  $("kpis").hidden = false;
+}
+
+function renderTable(days) {
+  $("rows").innerHTML = days.map((r) => `
+    <tr>
+      <td>${r.day}</td>
+      <td>${r.date}</td>
+      <td>${fmt(r.NDVI)}</td>
+      <td>${fmt(r.MSAVI)}</td>
+      <td>${fmt(r.NDMI)}</td>
+      <td>${fmt(r.NDRE)}</td>
+      <td>${fmt(r.RECI)}</td>
+      <td>${fmt(r.soil_moisture * 100, 0)}%</td>
+      <td class="cond">${badge(r.condition)}</td>
+      <td class="desc">${r.description}</td>
+    </tr>`).join("");
+  $("tableSub").textContent = `· ${days.length} days · ${DATA.no_rain ? "0 mm water + 0 mm rain" : "0 mm water"} · start ${DATA.start_date}`;
+  $("tablePanel").hidden = false;
+}
+
+function sparkline(days, key) {
+  const svg = $("spark");
+  const W = svg.clientWidth || 900, H = 120, PAD = 8;
+  const vals = days.map((d) => d[key]);
+  const min = Math.min(...vals), max = Math.max(...vals);
+  const rng = max - min || 1;
+  const pts = vals.map((v, i) => [PAD + (i * (W - 2 * PAD)) / (vals.length - 1), H - PAD - ((v - min) / rng) * (H - 2 * PAD)]);
+  const d = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+  const area = d + ` L${pts[pts.length - 1][0].toFixed(1)},${H - PAD} L${PAD},${H - PAD} Z`;
+  svg.innerHTML = `
+    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2e7d32" stop-opacity=".35"/><stop offset="100%" stop-color="#2e7d32" stop-opacity=".02"/>
+    </linearGradient></defs>
+    <path d="${area}" fill="url(#g)"/>
+    <path d="${d}" fill="none" stroke="#1b5e20" stroke-width="2"/>
+    <text x="${PAD}" y="14" font-size="11" fill="#78909c">${key} min ${min.toFixed(2)}</text>
+    <text x="${W - PAD}" y="14" font-size="11" fill="#78909c" text-anchor="end">max ${max.toFixed(2)}</text>`;
+}
+
+function renderChart(days) {
+  $("chartTitle").textContent = "NDVI";
+  const tabs = IND.map((i) =>
+    `<button class="btn" style="padding:5px 14px;font-size:12px" data-ind="${i}">${i}</button>`).join("");
+  $("indTabs").innerHTML = tabs;
+  sparkline(days, "NDVI");
+  $("indTabs").querySelectorAll("button").forEach((b) => {
+    b.addEventListener("click", () => {
+      $("chartTitle").textContent = b.dataset.ind;
+      sparkline(days, b.dataset.ind);
+    });
+  });
+  $("chartPanel").hidden = false;
+}
+
+async function run() {
+  const btn = $("run");
+  btn.disabled = true;
+  showMsg("Running forecast…");
+  try {
+    const url = "/forecast?field=" + encodeURIComponent($("field").value) +
+      ($("noRain").checked ? "&no_rain=true" : "");
+    const res = await fetch(url);
+    if (!res.ok) throw new Error((await res.json()).detail || ("HTTP " + res.status));
+    DATA = await res.json();
+    $("msg").hidden = true;
+    renderKpis(DATA.days);
+    renderTable(DATA.days);
+    renderChart(DATA.days);
+    $("download").disabled = false;
+  } catch (e) {
+    showMsg("Error: " + e.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function downloadReport() {
+  const btn = $("download");
+  btn.disabled = true;
+  try {
+    const url = "/forecast/report?format=pdf&field=" + encodeURIComponent($("field").value) +
+      ($("noRain").checked ? "&no_rain=true" : "");
+    const res = await fetch(url);
+    if (!res.ok) throw new Error((await res.json()).detail || ("HTTP " + res.status));
+    const blob = await res.blob();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "forecast_report_" + $("field").value +
+      ($("noRain").checked ? "_no_rain" : "") + ".pdf";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(a.href);
+    showMsg("PDF report downloaded.");
+    setTimeout(() => { $("msg").hidden = true; }, 3500);
+  } catch (e) {
+    showMsg("Error: " + e.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+$("run").addEventListener("click", run);
+$("field").addEventListener("change", run);
+$("noRain").addEventListener("change", run);
+$("download").addEventListener("click", downloadReport);
+init();
+</script>
+</body>
+</html>

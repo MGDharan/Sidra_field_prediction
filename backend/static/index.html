@@ -99,6 +99,23 @@
     <button class="btn" id="download" style="background:#455a64" disabled>Download PDF Report</button>
   </div>
 
+  <div class="controls" id="uploadBox" style="border-style:dashed;background:#fbfdfb">
+    <label style="font-size:13px;color:var(--green-900);padding-bottom:6px">
+      <strong>Upload your own data &amp; retrain</strong>
+      <span style="font-weight:400;color:#78909c;font-size:12px">
+        Select the 5 Excel files (one per index): NDVI, MSAVI, NDMI, NDRE, RECI.
+        The model is retrained on your data and forecasts switch to it automatically.
+      </span>
+    </label>
+    <input type="file" id="files" accept=".xlsx,.xls" multiple>
+    <button class="btn" id="train" style="background:#2e7d32">Upload &amp; Train</button>
+  </div>
+
+  <div class="panel" id="uploadResult" hidden>
+    <h3>Training Result</h3>
+    <div id="uploadInfo" style="font-size:13.5px;color:#37474f;line-height:1.7"></div>
+  </div>
+
   <div id="msg" class="msg" hidden></div>
 
   <div class="kpis" id="valKpis" hidden>
@@ -302,10 +319,51 @@ async function downloadReport() {
   }
 }
 
+async function uploadAndTrain() {
+  const files = $("files").files;
+  if (!files.length) {
+    showMsg("Please select at least one Excel file first.", true);
+    return;
+  }
+  const btn = $("train");
+  btn.disabled = true;
+  showMsg("Uploading & training on your data… this can take a minute.");
+  try {
+    const fd = new FormData();
+    for (const f of files) fd.append("files", f);
+    const res = await fetch("/upload", { method: "POST", body: fd });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || ("HTTP " + res.status));
+    }
+    const s = await res.json();
+    const v = s.validation || {};
+    const acc = v.condition_accuracy == null ? "n/a" : (v.condition_accuracy * 100).toFixed(1) + "%";
+    $("uploadInfo").innerHTML = `
+      <b>Status:</b> model retrained successfully ✔<br>
+      <b>Files used:</b> ${s.files.join(", ")}<br>
+      <b>Rows:</b> ${s.rows} &nbsp;·&nbsp; <b>Training pairs:</b> ${s.n_pairs}<br>
+      <b>Fields available:</b> ${s.fields.join(", ")}<br>
+      <b>Walk-forward validation:</b> condition accuracy ${acc}, avg RMSE ${fmt(v.avg_rmse, 4)}, avg R² ${fmt(v.avg_r2, 4)}<br>
+      <span style="color:#78909c;font-size:12px">Data-quality report: ${s.report}</span>`;
+    $("uploadResult").hidden = false;
+    const sel = $("field");
+    sel.innerHTML = s.fields.map((f) => `<option>${f}</option>`).join("");
+    await loadValidation();
+    showMsg("Training complete. Running forecast on the new model…");
+    await run();
+  } catch (e) {
+    showMsg("Error: " + e.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 $("run").addEventListener("click", run);
 $("field").addEventListener("change", run);
 $("noRain").addEventListener("change", run);
 $("download").addEventListener("click", downloadReport);
+$("train").addEventListener("click", uploadAndTrain);
 init();
 </script>
 </body>

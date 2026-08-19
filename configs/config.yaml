@@ -3,14 +3,14 @@
 
 project:
   name: agri-field-assessment
-  field_identifier: Vaazhai
+  field_identifier: "Field 1"
 
 data:
   raw_dir: data/raw
   processed_dir: data/processed
   sample_dir: data/sample
   index_files:
-    - glob: "vaazhai_*_2021-09-01_2026-08-17.xlsx"
+    - glob: "BETEL *.xlsx"
       index_column: "Field name"
       date_column: "Date"
   missing_token: "-"
@@ -29,7 +29,7 @@ cleaning:
     - "Humidity (%)"
     - "Precipitation (mm)"
     - "Evapotranspiration (mm)"
-    - "Global radiation (W/m2)"
+    - "Global radiation (W/m²)"
     - "Surface Soil Moisture (%)"
     - "Rootzone Soil Moisture (%)"
     - "Heat Stress"

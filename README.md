@@ -1,4 +1,4 @@
-# 0mm 30-Day Land Forecast
+﻿# 0mm 30-Day Land Forecast
 
 A simple "what-if" tool: **if no water is added to your land, what happens to
 it over the next 30 days?**
@@ -38,16 +38,16 @@ python -m src.train --config configs/config.yaml
 
 Trains one XGBoost regressor per indicator on multi-horizon pairs
 (observation T → measured value at T+h). Held-out test performance on the
-current Vaazhai data:
+current BETEL data (2026, trained on 2021–2024):
 
-| Target | MAE | RMSE |
-|---|---|---|
-| NDVI | 0.082 | 0.103 |
-| MSAVI | 0.079 | 0.097 |
-| NDMI | 0.083 | 0.096 |
-| NDRE | 0.062 | 0.075 |
-| RECI | 1.898 | 2.458 |
-| **Average** | — | **0.566** |
+| Target | MAE | RMSE | R² |
+|---|---|---|---|
+| NDVI | 0.078 | 0.097 | 0.50 |
+| MSAVI | 0.077 | 0.095 | 0.35 |
+| NDMI | 0.074 | 0.088 | 0.51 |
+| NDRE | 0.054 | 0.067 | 0.60 |
+| RECI | 1.815 | 2.371 | 0.06 |
+| **Average** | — | **0.544** | — |
 
 ### 4. Run the API
 
@@ -62,7 +62,7 @@ Interactive docs at `http://localhost:8000/docs`.
 ```bash
 curl -X POST http://localhost:8000/forecast \
   -H "Content-Type: application/json" \
-  -d '{"field": "Vaazhai"}'
+  -d '{"field": "Field 1"}'
 ```
 
 Optional `"date": "2026-08-17"` to start from a specific day.
@@ -73,7 +73,7 @@ rainfall for the entire 30 days** — the land dries out via evapotranspiration.
 ```bash
 curl -X POST http://localhost:8000/forecast \
   -H "Content-Type: application/json" \
-  -d '{"field": "Vaazhai", "no_rain": true}'
+  -d '{"field": "Field 1", "no_rain": true}'
 ```
 
 Each day also includes `soil_moisture` (0..1, fraction of plant-available soil
@@ -83,7 +83,7 @@ water remaining).
 
 ```json
 {
-  "field": "Vaazhai",
+  "field": "Field 1",
   "start_date": "2026-08-17",
   "n_days": 30,
   "water_mm": 0.0,

@@ -1,4 +1,4 @@
-import os
+﻿import os
 import sys
 
 import numpy as np
@@ -12,6 +12,8 @@ from backend.main import app
 from src.models import daily_forecast as dly
 
 client = TestClient(app)
+
+FIELD_NAME = "Field 1"
 
 
 def make_featured_df():
@@ -131,11 +133,11 @@ def test_health():
 def test_fields():
     r = client.get("/fields")
     assert r.status_code == 200
-    assert "Vaazhai" in r.json()["fields"]
+    assert FIELD_NAME in r.json()["fields"]
 
 
 def test_forecast_returns_30_days_with_plain_text():
-    r = client.post("/forecast", json={"field": "Vaazhai"})
+    r = client.post("/forecast", json={"field": FIELD_NAME})
     assert r.status_code == 200
     body = r.json()
     assert body["n_days"] == 30
@@ -176,7 +178,7 @@ def test_simulate_0mm_no_rain():
 
 
 def test_api_no_rain_returns_30_days():
-    r = client.post("/forecast", json={"field": "Vaazhai", "no_rain": True})
+    r = client.post("/forecast", json={"field": FIELD_NAME, "no_rain": True})
     assert r.status_code == 200
     body = r.json()
     assert body["no_rain"] is True
@@ -195,7 +197,7 @@ def test_validation_endpoint():
 
 
 def test_forecast_report_endpoint_html():
-    r = client.get("/forecast/report", params={"field": "Vaazhai", "no_rain": True, "format": "html"})
+    r = client.get("/forecast/report", params={"field": FIELD_NAME, "no_rain": True, "format": "html"})
     assert r.status_code == 200
     html = r.text
     assert "Time-Series Validation" in html
@@ -203,7 +205,7 @@ def test_forecast_report_endpoint_html():
 
 
 def test_forecast_report_endpoint_pdf():
-    r = client.get("/forecast/report", params={"field": "Vaazhai", "no_rain": True})
+    r = client.get("/forecast/report", params={"field": FIELD_NAME, "no_rain": True})
     assert r.status_code == 200
     assert r.headers["content-type"].startswith("application/pdf")
     assert r.content.startswith(b"%PDF")

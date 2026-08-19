@@ -46,7 +46,7 @@
     "horizon_days"
   ],
   "n_pairs": 570,
-  "trained_at": "2026-08-18T18:43:36.920978",
+  "trained_at": "2026-08-19T17:34:27.657960",
   "max_horizon_days": 30,
   "scenario": "0mm water",
   "model_file": "daily_forecast.joblib"
